@@ -1,0 +1,3 @@
+DataDirectory C:\Users\noeli\OneDrive\Desktop\primer cuatri\network security\lab1\tor-data
+HiddenServiceDir C:\Users\noeli\OneDrive\Desktop\primer cuatri\network security\lab1\tor-data\hidden_service
+HiddenServicePort 80 127.0.0.1:8080

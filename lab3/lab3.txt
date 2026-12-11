@@ -1,0 +1,151 @@
+lab3 ejercicio 1----------------------------------------------------------------------------------------------
+en primer lugar buscamos todos los paquetes que sean de eapol con su filtro, porque wpa2 usa el protocolo eapol para hacer el handshake de 4 vias
+seleccionamos el primer paquete y entramos en la sección de key information, entramos y vemos que aparecen las características que tiene que tener el primer mensaje, key ack set y key mic not set
+seleccionamos el segundo mensaje, buscamos en la misma sección y vemos que tiene key ack not set y key mic set, las características del segundo mensaje
+
+ahora comprobamos que los dos mensajes pertenecen al mismo intercambio buscando las direcciones mac de origen y destino
+m1: Destination address: Apple_52:4d:ce (8c:85:90:52:4d:ce)
+    Source address: HewlettPacka_c1:76:50 (00:1a:1e:c1:76:50)
+m2: Destination address: HewlettPacka_c1:76:50 (00:1a:1e:c1:76:50)
+    Source address: Apple_52:4d:ce (8c:85:90:52:4d:ce)
+vemos que las direcciones están invertidas
+lo cual quiere decir que si pertenecen al mismo intercambio
+
+ahora queremos comprobar que pertenecen a acme wifi
+ponemos el filtro wlan.ssid == "Acme-WiFi"
+con este filtro seleccionamos el primer paquete y vemos que aparece la mismoa source address, lo cual es la coincidencia que estábamos buscando
+
+descargamos ubunti, creamos usuario y contraeña e instalamos aircrack, hcxpcapngtool y hashcat
+en ubunto ejecutamos 
+hcxpcapngtool -o acme.22000 capture-7.pcap
+Hasta ahora hemos identificado los mensajes M1 y M2 visualmente en Wireshark. Ahora queremos extraer el material de autenticación de la captura y convertirlo al formato 22000, que utilizan Hashcat y otras herramientas.
+
+ls -lh acme.22000
+Para comprobar que se ha creado el archivo y que tiene contenido.
+
+wc -l acme.22000
+Esto nos indica cuántas líneas contiene.
+
+noeliatrigo@Noelia:/mnt/c/Users/noeli/OneDrive/Desktop/primer cuatri/network security/laboratorio/lab3$ hcxpcapngtool -o acme.22000 capture-7.pcap
+hcxpcapngtool 7.1.0 reading from capture-7.pcap...
+
+summary capture file
+--------------------
+file name................................: capture-7.pcap
+version (pcap/cap).......................: 2.4 (very basic format without any additional information)
+timestamp minimum (timestamp)............: 24.11.2026 09:00:00 (1795510800)
+timestamp maximum (timestamp)............: 24.11.2026 09:01:59 (1795510919)
+duration of the dump tool (minutes)......: 1
+used capture interfaces..................: 1
+link layer header type...................: DLT_IEEE802_11_RADIO (127)
+endianness (capture system)..............: little endian
+packets inside...........................: 2465
+ESSID (total unique).....................: 2
+BEACON (total)...........................: 2344
+BEACON on 2.4 GHz channel (from IE_TAG)..: 6
+PROBEREQUEST (undirected)................: 4
+PROBERESPONSE (total)....................: 4
+DEAUTHENTICATION (total).................: 1
+AUTHENTICATION (total)...................: 8
+AUTHENTICATION (OPEN SYSTEM).............: 8
+ASSOCIATIONREQUEST (total)...............: 4
+ASSOCIATIONREQUEST (PSK).................: 4
+WPA encrypted............................: 78
+EAPOL messages (total)...................: 18
+EAPOL RSN messages.......................: 18
+EAPOLTIME gap (measured maximum msec)....: 4
+EAPOL ANONCE error corrections (NC)......: not detected
+REPLAYCOUNT gap (measured maximum).......: 2
+EAPOL M1 messages (total)................: 6
+EAPOL M2 messages (total)................: 6
+EAPOL M3 messages (total)................: 3
+EAPOL M4 messages (total)................: 3
+EAPOL M4 messages (zeroed NONCE).........: 3
+EAPOL pairs (total)......................: 9
+EAPOL pairs (best).......................: 4
+EAPOL pairs written to 22000 hash file...: 4 (RC checked)
+EAPOL M12E2 (challenge - ANONCE from M1).: 4
+
+frequency statistics from radiotap header (frequency: received packets)
+-----------------------------------------------------------------------
+
+
+Information: limited dump file format detected!
+This file format is a very basic format to save captured network data.
+It is recommended to use PCAP Next Generation dump file format (or pcapng for short) instead. The PCAP Next Generation dump file format is an attempt to overcome the limitations of the currently widely used (but very limited) libpcap (cap, pcap) format.
+https://www.wireshark.org/docs/wsug_html_chunked/AppFiles.html#ChAppFilesCaptureFilesSection
+https://github.com/pcapng/pcapng
+
+
+session summary
+---------------
+processed cap files...................: 1
+
+
+
+ahora queremos identificar los registros acme,
+grep -i '001a1ec17650' acme.22000 muestra los registros qur contienen nuestra dirección 00:1a:1e:c1:76:50
+
+El primer registro coincide con el cliente que habíamos identificado previamente en Wireshark.
+Los otros dos registros corresponden a clientes diferentes.
+
+ahora recuperamos la contraseña con hashcat
+hashcat -m 22000 -a 3 acme-cliente.22000 'Acme?d?d?d?d?d?d'
+
+encuentra la contraseña f71a440b5af83c4c6aa133f7bae43176:001a1ec17650:f018981c8892:Acme-WiFi:Acme676196
+Acme676196 ya tenemos la contraseña y volvewmos a wireshark
+
+ahora usamos tcp contains "netsec" porque necesitamos encontrar el mensaje que el empleado envió a la intranet.
+primer comando, botón derecho, follow y tcp stream
+
+Ejercicio 2---------------------------------------------------------------------------------------------------
+abrimos la captura y ponemos el filtro eapol 
+seleccionamos los que sea el numero 3 de 4 y comprobamos el replay counter, en los dos primer es 2 y en el tercero es 3, compronamos si tienen activado el install
+1. Reconstrucción del handshake
+Frame	Mensaje	Cliente	Replay Counter
+53	M3	f0:18:98:b3:ea:c5	2
+54	M4	f0:18:98:b3:ea:c5	2
+154	M3	3c:22:fb:c1:0e:c3	2
+155	M4	3c:22:fb:c1:0e:c3	2
+294	M3	f0:18:98:b3:ea:c5	3
+295	M4	f0:18:98:b3:ea:c5	3
+
+Hay dos clientes distintos:
+- Cliente A: f0:18:98:b3:ea:c5
+- Cliente B: 3c:22:fb:c1:0e:c3
+Y esto es importante: el cliente A completa un handshake con Replay Counter 2 y posteriormente otro con Replay Counter 3.
+
+Vamos a buscar la reutilización del PN
+Ahora dejamos de mirar EAPOL y pasamos a las tramas de datos cifradas.
+
+En Wireshark introduce este filtro:
+
+wlan.ta == f0:18:98:b3:ea:c5 && wlan.fc.protected == 1
+
+
+0f5bf2e0b0f9db6136cc22f147df4b53b63fcc9979f6693606ce0b72c27d8b5656cbc4568bd52f629b13a3f65f7c944bda3d77b7003dc4f26884987baa173aa81039139872d89c3770bf9b9b4dd490d860e1551e7a09d99c21572f836bf337bfaf1ae1a5265b3c6ad8acbede21838aa5388b9cd8fd002da0752e4c34e54038912cdb3e6d7d6c
+
+0f5bf2e0b0f9db6136cc22fb47df4b53b63fcc9779f6693606ce0b72a0248b56118675413dac16c09b13a3f6663f944bda3d77b7003ac5f66fceb57aa7137b9220042dd063bef96e2ad8c5c608e3baf961e653453405c3c632552c8331a933afb672c584304d3a4a939ea8d52794eb8f329f818eb12c6def32722d5fc77f846895aea2b930acc7ca3ef793da
+
+bandera netsec{70eca2ca80d5ef3d005ee0412f0bb273}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,60 @@
+Ejercicio 1:
+Vamos a usar la técnica numero 2
+Primero buscamos el único POST que hay en la captura aplicando el filtro en la app http.request.method == “POST”. Abrimos los detalles y anotamos que el stream index = 161.
+Ahora ponemos el filtro tcp.stream == 161 && tcp.flags.syn == 1 && tcp.flags.ack == 0 desplegamos ip y tcp y options y 
+apuntamos 
+TTL	IPv4 → Time to live 74
+Window size	TCP → Window 65535
+MSS	TCP → Options → Maximum segment size 1400 bytes
+Window Scale	TCP → Options → Window scale 512
+Orden de opciones	TCP → Options
+
+ 
+Lo comparamos con todos los demás SYN tcp.flags.syn == 1 && tcp.flags.ack == 0. Los que tengan todo igual, apuntamos su stream index
+7 28 29 35 37 48 69 84 88 112 121 122 137 140 161 170 173 174 177 181 197 198 214 222
+Ahora hacemos tcp.stream == N && http.request y buscamos la cabecera en hypertext transfer protocol, cogemos los xtrace de cada ordenador que apuntamos antes.
+7: 3-da1d16 
+28: misma 3
+29: 2-ac2cc5
+35: 1-7f2e83
+37: misma 2
+48: 4-cc576d
+69: 8-d2fc38
+84: 7-4adba8
+88: 5-ae4f66
+112: misma 5
+121: 6- 288224
+122: misma 1
+137: misma 2
+140: mismo 7
+161: mismo 6
+170: mismo 3 
+173: mismo 7
+174: mismo 8
+177: mismo 4
+181: mismo 4
+197: mismo 8
+198: mismo 5
+214:  mismo 6
+222: mismo 1
+Juntamos todos los códigos en una bandera y obtenemos que es: netsec{7f2e83ac2cc5da1d16cc576dae4f662882244adba8d2fc38}
+
+Ejercicio 2:
+Buscamos este filtro frame contains "syncbridge" y abrimos TLS, TLSv1.3 y handshake protocol y buscamos JA4=t13d1516h2_8daaf6152771_9829734ff3cf y 
+JA4_r=t13d1516h2_002f,0035,009c,009d,1301,1302,1303,c013,c014,c02b,c02c,c02f,c030,cca8,cca9_0005,000a,000b,000d,0012,0016,0017,0023,002b,002d,0033,4469,fe0d,ff01_0804,0403,0805,0503,0806,0603,0401,0501
+Ahora aplicamos el filtro tls.handshake.ja4 == "t13d1516h2_8daaf6152771_9829734ff3cf"
+Y aparecen 8 paquetes. Comprobamos que son Client hello y apuntamos sus tcp index 19 78 99 128 156 253 274 278
+Ahora obtenemos el SIN de cada conexión. El SNI es el nombre del dominio al que se conecta cada cliente. Necesitamos los primeros 6 caracteres de cada dominio.
+Aplicamos este filtro a cada uno de ellos tcp.stream == 19 && tls.handshake.type == 1
+
+
+19: f4003e
+78: 07f2e0
+99: 469d43
+128: c6e77c
+156: faf1d1
+253: 8c4ac6
+274: c150a4
+278: c10e8c
+Juntando todo esto obtenemos la bandera: 
+netsec{f4003e07f2e0469d43c6e77cfaf1d18c4ac6c150a4c10e8c}

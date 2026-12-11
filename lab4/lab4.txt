@@ -1,0 +1,9 @@
+Primero, abrimos el archivo capture-7.pcap en Wireshark y buscamos el sensor ENV-MeetingRoom utilizando el filtro `btcommon.eir.ad.entry.device_name contains "ENV-MeetingRoom"`. Identificamos su dirección MAC: 58:2d:34:c9:aa:4d. Después, buscamos su paquete CONNECT_IND y encontramos la dirección de acceso de la conexión (Access Address): 0x2ab08576.
+
+A continuación, filtramos los paquetes de esa conexión para localizar las notificaciones GATT utilizando el filtro `btle.access_address == 0x2ab08576 && btatt.opcode == 0x1b && btatt.handle == 0x002d`. Estas notificaciones contenían los fragmentos del registro. Cada fragmento tenía dos primeros bytes que indicaban su número de secuencia (little-endian) y el resto contenía el texto.
+
+Finalmente, utilizamos un script de Python para extraer los fragmentos, eliminar los duplicados, ordenarlos por número de secuencia y reconstruir el registro completo. Ejecutamos el script con el comando `python solve.py` y obtuvimos 62 fragmentos.
+
+Al reconstruir el registro, encontramos la bandera: netsec{d075079205e3fe55d1aaae2b58747156}.
+
+No fue necesario descifrar ningún dato, ya que toda la información se transmitía sin cifrar.

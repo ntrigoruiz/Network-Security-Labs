@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+
+# Private keys
+*.key
+
+# Tor data and credentials
+lab1/tor-data/
+
+# Network captures and password hashes
+*.pcap
+*.cap
+*.22000
+
+lab3/aircrack-ng-1.7-win/

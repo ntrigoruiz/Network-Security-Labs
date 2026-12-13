@@ -1,18 +1,23 @@
-Ejercicio 1:
-Vamos a usar la técnica numero 2
-Primero buscamos el único POST que hay en la captura aplicando el filtro en la app http.request.method == “POST”. Abrimos los detalles y anotamos que el stream index = 161.
-Ahora ponemos el filtro tcp.stream == 161 && tcp.flags.syn == 1 && tcp.flags.ack == 0 desplegamos ip y tcp y options y 
-apuntamos 
+Exercise 1-----------------------------------------------------------
+
+We are going to use technique number 2.
+
+First, we search for the only POST request in the capture by applying the filter http.request.method == "POST" in the app. We open the details and note that the stream index is 161.
+
+Now we apply the filter tcp.stream == 161 && tcp.flags.syn == 1 && tcp.flags.ack == 0. We expand IP, TCP and Options, and write down the following values: 
 TTL	IPv4 → Time to live 74
 Window size	TCP → Window 65535
 MSS	TCP → Options → Maximum segment size 1400 bytes
 Window Scale	TCP → Options → Window scale 512
 Orden de opciones	TCP → Options
 
- 
-Lo comparamos con todos los demás SYN tcp.flags.syn == 1 && tcp.flags.ack == 0. Los que tengan todo igual, apuntamos su stream index
+We compare these values with all the other TCP SYN packets using the filter tcp.flags.syn == 1 && tcp.flags.ack == 0. We write down the stream indexes of the packets that have exactly the same values:
+
 7 28 29 35 37 48 69 84 88 112 121 122 137 140 161 170 173 174 177 181 197 198 214 222
-Ahora hacemos tcp.stream == N && http.request y buscamos la cabecera en hypertext transfer protocol, cogemos los xtrace de cada ordenador que apuntamos antes.
+
+Now we apply the filter tcp.stream == N && http.request and look for the header in Hypertext Transfer Protocol. We collect the X-Trace values from each of the computers identified before.
+
+
 7: 3-da1d16 
 28: misma 3
 29: 2-ac2cc5
@@ -37,16 +42,32 @@ Ahora hacemos tcp.stream == N && http.request y buscamos la cabecera en hypertex
 198: mismo 5
 214:  mismo 6
 222: mismo 1
-Juntamos todos los códigos en una bandera y obtenemos que es: netsec{7f2e83ac2cc5da1d16cc576dae4f662882244adba8d2fc38}
+We put all the codes together to create the flag. The result is:
+netsec{7f2e83ac2cc5da1d16cc576dae4f662882244adba8d2fc38}
 
-Ejercicio 2:
-Buscamos este filtro frame contains "syncbridge" y abrimos TLS, TLSv1.3 y handshake protocol y buscamos JA4=t13d1516h2_8daaf6152771_9829734ff3cf y 
-JA4_r=t13d1516h2_002f,0035,009c,009d,1301,1302,1303,c013,c014,c02b,c02c,c02f,c030,cca8,cca9_0005,000a,000b,000d,0012,0016,0017,0023,002b,002d,0033,4469,fe0d,ff01_0804,0403,0805,0503,0806,0603,0401,0501
-Ahora aplicamos el filtro tls.handshake.ja4 == "t13d1516h2_8daaf6152771_9829734ff3cf"
-Y aparecen 8 paquetes. Comprobamos que son Client hello y apuntamos sus tcp index 19 78 99 128 156 253 274 278
-Ahora obtenemos el SIN de cada conexión. El SNI es el nombre del dominio al que se conecta cada cliente. Necesitamos los primeros 6 caracteres de cada dominio.
-Aplicamos este filtro a cada uno de ellos tcp.stream == 19 && tls.handshake.type == 1
+Exercise 2-------------------------------------------------------------------
 
+We search using the filter frame contains "syncbridge". We open TLS, TLSv1.3 and Handshake Protocol, and look for the following values:
+
+JA4 = t13d1516h2_8daaf6152771_9829734ff3cf
+
+JA4_r = t13d1516h2_002f,0035,009c,009d,1301,1302,1303,c013,c014,c02b,c02c,c02f,c030,cca8,cca9_0005,000a,000b,000d,0012,0016,0017,0023,002b,002d,0033,4469,fe0d,ff01_0804,0403,0805,0503,0806,0603,0401,0501
+
+Now we apply the filter:
+
+tls.handshake.ja4 == "t13d1516h2_8daaf6152771_9829734ff3cf"
+
+Eight packets appear. We check that they are Client Hello packets and write down their TCP stream indexes:
+
+19 78 99 128 156 253 274 278
+
+Now we obtain the SNI of each connection. The SNI is the domain name that each client connects to. We need the first 6 characters of each domain.
+
+We apply the following filter to each connection:
+
+tcp.stream == 19 && tls.handshake.type == 1
+
+The results are:
 
 19: f4003e
 78: 07f2e0
@@ -56,5 +77,6 @@ Aplicamos este filtro a cada uno de ellos tcp.stream == 19 && tls.handshake.type
 253: 8c4ac6
 274: c150a4
 278: c10e8c
-Juntando todo esto obtenemos la bandera: 
+
+By putting all these values together, we obtain the flag:
 netsec{f4003e07f2e0469d43c6e77cfaf1d18c4ac6c150a4c10e8c}
